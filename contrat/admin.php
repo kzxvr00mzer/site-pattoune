@@ -91,7 +91,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $action = $_POST['action'] ?? '';
 
     if ($action === 'parametres') {
-        foreach (array_keys($P['gardienne']) as $k) $P['gardienne'][$k] = mb_substr(trim((string)($_POST['g'][$k] ?? '')), 0, 200);
+        $P['gardienne'] = [];
+        foreach (['nom', 'prenom', 'adresse', 'cp', 'ville', 'portable', 'email'] as $k) $P['gardienne'][$k] = mb_substr(trim((string)($_POST['g'][$k] ?? '')), 0, 200);
         $exp = trim((string)($_POST['expediteur'] ?? ''));
         if (filter_var($exp, FILTER_VALIDATE_EMAIL)) $P['expediteur'] = $exp;
         $P['code_email'] = !empty($_POST['code_email']);
@@ -174,7 +175,7 @@ if ($page === 'parametres') {
     $g = $P['gardienne'];
     echo '<div class="carte"><h1>Paramètres</h1><form method="post" data-signature-form><input type="hidden" name="csrf" value="' . jeton_csrf() . '"><input type="hidden" name="action" value="parametres">';
     echo '<h3>Personne en charge de la garde</h3><p class="discret">Ces informations sont recopiées dans chaque nouveau contrat.</p><div class="grille">';
-    $libs = ['nom' => 'Nom', 'prenom' => 'Prénom', 'adresse' => 'Adresse', 'cp' => 'Code postal', 'ville' => 'Ville', 'portable' => 'Portable', 'email' => 'E-mail', 'age' => 'Âge (ex. 31 ans)'];
+    $libs = ['nom' => 'Nom', 'prenom' => 'Prénom', 'adresse' => 'Adresse', 'cp' => 'Code postal', 'ville' => 'Ville', 'portable' => 'Portable', 'email' => 'E-mail'];
     foreach ($libs as $k => $l) {
         echo '<div class="champ' . ($k === 'adresse' ? '' : ' demi') . '"><label class="lib" for="g_' . $k . '">' . h($l) . '</label><input id="g_' . $k . '" name="g[' . $k . ']" value="' . h($g[$k] ?? '') . '"></div>';
     }

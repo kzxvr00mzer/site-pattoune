@@ -52,7 +52,6 @@ function gardienne_html(array $g): string
         'Adresse' => trim(($g['adresse'] ?? '') . ', ' . ($g['cp'] ?? '') . ' ' . ($g['ville'] ?? ''), ', '),
         'Portable' => $g['portable'] ?? '',
         'E-mail' => $g['email'] ?? '',
-        'Âge' => $g['age'] ?? '',
     ];
     $html = '';
     foreach ($l as $k => $v) {

@@ -70,7 +70,7 @@ function parametres(): array
     $hote = preg_replace('/:\d+$/', '', $hote);
     return $p + [
         'mot_de_passe' => '',
-        'gardienne' => ['nom' => '', 'prenom' => '', 'adresse' => '', 'cp' => '', 'ville' => '', 'portable' => '', 'email' => '', 'age' => ''],
+        'gardienne' => ['nom' => '', 'prenom' => '', 'adresse' => '', 'cp' => '', 'ville' => '', 'portable' => '', 'email' => ''],
         'signature_gardienne' => '',          // PNG en base64
         'expediteur' => 'contrat@' . $hote,
         'code_email' => true,                 // vérifier l'e-mail du client par un code
