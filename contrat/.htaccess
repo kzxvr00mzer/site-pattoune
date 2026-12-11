@@ -1,0 +1,8 @@
+# Espace contrats : pages PHP, jamais indexées
+DirectoryIndex index.php
+Options -Indexes
+<IfModule mod_headers.c>
+Header set X-Robots-Tag "noindex, nofollow"
+</IfModule>
+# Les bibliothèques et données ne sont pas accessibles directement
+RedirectMatch 404 ^/contrat/(lib|_donnees)(/|$)
