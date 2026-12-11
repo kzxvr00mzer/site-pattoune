@@ -70,3 +70,5 @@ th{color:var(--doux);font-size:.8rem;text-transform:uppercase;letter-spacing:.04
 .statut{display:inline-block;border-radius:999px;padding:2px 10px;font-size:.8rem;font-weight:800;background:#EEE;margin-right:8px}
 .s-signe{background:#DDF2E3;color:#1F6B39}.s-en_attente{background:#FFF1D6;color:#7A5200}.s-annule,.s-expire{background:#EEE;color:#666}
 @media (max-width:600px){.journal td:nth-child(3),.journal th:nth-child(3),.liste td:nth-child(4),.liste th:nth-child(4),.liste td:nth-child(6),.liste th:nth-child(6){display:none}}
+.reprise{background:var(--bleu-c);border-radius:14px;padding:12px 16px;margin:8px 0 16px}
+select{appearance:auto}

@@ -201,8 +201,31 @@ if ($page === 'parametres') {
     } else {
         echo '<div class="carte"><h1>' . ($c ? 'Modifier le contrat ' . h($c['id']) : 'Nouveau contrat de garde') . '</h1>';
         echo '<p class="discret">Remplissez tout le contrat : le client n\'aura plus qu\'à le relire et le signer. Les champs marqués * sont obligatoires.</p>';
+        $base = $c['valeurs_admin'] ?? [];
+        if (!$c) {
+            // Clients déjà connus : on reprend les infos du dernier contrat de chacun (sauf tarif et période)
+            $clients = [];
+            foreach (tous_les_contrats() as $x) {
+                $vx = valeurs_finales($x);
+                $cle = mb_strtolower(trim($vx['email'] ?? '')) ?: mb_strtolower(nom_client($x));
+                if ($cle !== '' && !isset($clients[$cle])) $clients[$cle] = [$x['id'], nom_client($x) . (est_rempli($vx['nom_animal'] ?? '') ? ' · ' . $vx['nom_animal'] : '')];
+            }
+            $source = isset($_GET['depuis']) ? charger_contrat((string)$_GET['depuis']) : null;
+            if ($source) {
+                $tarif = [];
+                foreach (modele_chat()['sections'] as $sec) if ($sec['id'] === 'tarif') foreach ($sec['champs'] as $f) $tarif[] = $f['k'];
+                $base = array_diff_key(valeurs_finales($source), array_flip($tarif));
+                echo '<p class="info">Informations reprises du contrat ' . h($source['id']) . ' (' . h(nom_client($source)) . '). Vérifiez-les, puis remplissez le tarif et la période.</p>';
+            }
+            if ($clients) {
+                usort($clients, fn($a, $b) => strcasecmp($a[1], $b[1]));
+                echo '<form method="get" class="reprise"><input type="hidden" name="p" value="nouveau"><label class="lib" for="depuis">Client déjà venu ? Reprendre ses informations</label><div class="lien-box"><select id="depuis" name="depuis" onchange="this.form.submit()"><option value="">Nouveau client</option>';
+                foreach ($clients as [$cid, $lib]) echo '<option value="' . h($cid) . '"' . (($source['id'] ?? '') === $cid ? ' selected' : '') . '>' . h($lib) . '</option>';
+                echo '</select><noscript><button class="btn secondaire">Reprendre</button></noscript></div></form>';
+            }
+        }
         echo '<form method="post"><input type="hidden" name="csrf" value="' . jeton_csrf() . '"><input type="hidden" name="action" value="enregistrer"><input type="hidden" name="id" value="' . h($c['id'] ?? '') . '">';
-        echo contrat_html([], $c['valeurs_admin'] ?? [], $c['gardienne'] ?? $P['gardienne'], 'admin');
+        echo contrat_html([], $base, $c['gardienne'] ?? $P['gardienne'], 'admin');
         echo '<div class="grille"><div class="champ demi"><label class="lib" for="val">Validité du lien (jours)</label><input id="val" type="number" name="validite" min="1" max="90" value="30"></div></div>';
         echo '<p class="discret">En créant le contrat, la signature d\'Alicia y est apposée automatiquement.</p><button class="btn">' . ($c ? 'Enregistrer les modifications' : 'Créer le contrat et obtenir le lien') . '</button></form></div>';
     }
@@ -225,7 +248,8 @@ if ($page === 'parametres') {
         echo '<p class="actions"><a class="btn secondaire" href="mailto:' . h(rawurlencode($v['email'] ?? '')) . '?subject=' . rawurlencode('Votre contrat de garde Pattoune chez soi') . '&body=' . rawurlencode($texte) . '">Envoyer par e-mail</a>';
         echo '<a class="btn secondaire" href="sms:' . h(preg_replace('/[^0-9+]/', '', $v['portable'] ?? '')) . '?&body=' . rawurlencode($texte) . '">Envoyer par SMS</a>';
         echo '<a class="btn secondaire" href="telecharger.php?id=' . h($c['id']) . '&f=projet">Aperçu PDF</a>';
-        echo '<a class="btn secondaire" href="admin.php?p=modifier&id=' . h($c['id']) . '">Modifier</a></p>';
+        echo '<a class="btn secondaire" href="admin.php?p=modifier&id=' . h($c['id']) . '">Modifier</a>';
+        echo '<a class="btn secondaire" href="admin.php?p=nouveau&depuis=' . h($c['id']) . '">Nouveau contrat pour ce client</a></p>';
         echo '<form method="post" class="ligne" onsubmit="return confirm(\'Désactiver ce lien ?\')"><input type="hidden" name="csrf" value="' . jeton_csrf() . '"><input type="hidden" name="action" value="annuler"><input type="hidden" name="id" value="' . h($c['id']) . '"><button class="lien-mini">Désactiver le lien</button></form>';
     }
     if ($st === 'signe') {
@@ -233,6 +257,7 @@ if ($page === 'parametres') {
         echo '<h3>Signature</h3><p>Signé par <strong>' . h($s['nom']) . '</strong> le ' . date_fr($s['date']) . ' depuis l\'adresse IP ' . h($s['ip']) . '.</p>';
         echo '<p class="actions"><a class="btn" href="telecharger.php?id=' . h($c['id']) . '&f=signe">Télécharger le contrat signé (PDF)</a>';
         if (!empty($s['horodatage'])) echo '<a class="btn secondaire" href="telecharger.php?id=' . h($c['id']) . '&f=tsr">Jeton d\'horodatage (.tsr)</a>';
+        echo '<a class="btn secondaire" href="admin.php?p=nouveau&depuis=' . h($c['id']) . '">Nouveau contrat pour ce client</a>';
         echo '</p><p class="discret mono">Empreinte SHA-256 du PDF : ' . h($s['empreinte_pdf']) . '<br>Empreinte du contenu : ' . h($s['empreinte']) . '</p>';
         echo '<p class="discret">E-mail de confirmation au client : ' . ($s['mail_client'] ? 'envoyé' : 'échec') . ' · à la gardienne : ' . ($s['mail_gardienne'] ? 'envoyé' : 'échec') . ' · horodatage tiers : ' . (!empty($s['horodatage']) ? 'obtenu' : 'non') . '</p>';
     }
