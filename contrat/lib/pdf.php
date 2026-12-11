@@ -164,7 +164,7 @@ function generer_pdf(array $c, array $v, ?array $signature): string
     $pdf = new PdfContrat('P', 'mm', 'A4');
     $pdf->numero = $c['id'];
     $pdf->projet = $signature === null;
-    $pdf->SetTitle(w1252($m['titre'] . ' - ' . $c['id']));
+    $pdf->SetTitle(w1252(titre_contrat($v) . ' - ' . $c['id']));
     $pdf->SetAuthor('Pattoune chez soi');
     $pdf->SetCreator('pattoune-chez-soi.fr/contrat');
     $pdf->SetMargins(18, 26, 18);
@@ -174,7 +174,7 @@ function generer_pdf(array $c, array $v, ?array $signature): string
 
     $pdf->SetFont('Times', 'B', 19);
     $pdf->SetTextColor(...PdfContrat::ENCRE);
-    $pdf->Cell(0, 10, w1252($m['titre']), 0, 1, 'C');
+    $pdf->Cell(0, 10, w1252(titre_contrat($v)), 0, 1, 'C');
     $pdf->Ln(1);
     $pdf->Para($m['intro'], 'I', 9.5);
 

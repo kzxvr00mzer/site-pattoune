@@ -167,7 +167,7 @@ if ($st !== 'en_attente') {
 
 $affiche = $v;
 if ($_SERVER['REQUEST_METHOD'] === 'POST') $affiche = valeurs_finales($c);
-echo '<div class="carte"><h1>' . h($m['titre']) . '</h1>';
+echo '<div class="carte"><h1>' . h(titre_contrat($v)) . '</h1>';
 $manquants = champs_manquants($v);
 if ($manquants) {
     echo '<div class="alerte">Ce contrat n\'est pas encore complet. Pattoune chez soi va le compléter : contactez Alicia si besoin.</div></div>';

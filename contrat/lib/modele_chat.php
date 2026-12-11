@@ -16,8 +16,8 @@ function modele_chat(): array
     if ($m) return $m;
     return $m = [
         'code' => 'garde-chat',
-        'version' => '2023-05/1',
-        'titre' => 'Questionnaire & Contrat de garde Chat',
+        'version' => '2023-05/2',
+        'titre' => 'Questionnaire & Contrat de garde',
         'intro' => "Le contrat de garde est signé entre le propriétaire de l'animal et la personne en charge de la garde. Les engagements sont effectifs durant toute la durée de la garde.",
         'sections' => [
             ['id' => 'proprietaire', 'titre' => "Propriétaire de l'animal", 'champs' => [
@@ -40,8 +40,10 @@ function modele_chat(): array
             ['id' => 'veterinaire', 'titre' => 'Vétérinaire habituel', 'champs' => [
                 ['k' => 'veterinaire', 'l' => 'Vétérinaire (nom, adresse, téléphone)', 't' => 'long'],
             ]],
-            ['id' => 'animal', 'titre' => 'Animal à garder : chat', 'champs' => [
-                ['k' => 'nb_chats', 'l' => 'Nombre de chats', 't' => 'nombre', 'demi' => true],
+            ['id' => 'animal', 'titre' => 'Animal à garder', 'champs' => [
+                ['k' => 'espece', 'l' => 'Animal', 't' => 'choix', 'opts' => ['Chat', 'Chien', 'Autre'], 'req' => true, 'demi' => true],
+                ['k' => 'espece_autre', 'l' => 'Si autre, lequel ?', 't' => 'texte', 'demi' => true, 'aide' => 'Par exemple : lapin, cochon d\'Inde, oiseau'],
+                ['k' => 'nb_chats', 'l' => "Nombre d'animaux", 't' => 'nombre', 'demi' => true],
                 ['k' => 'race', 'l' => 'Race', 't' => 'texte', 'demi' => true],
                 ['k' => 'nom_animal', 'l' => "Nom de l'animal (ou des animaux)", 't' => 'texte', 'req' => true],
                 ['k' => 'sexe', 'l' => 'Sexe', 't' => 'cases', 'opts' => ['Mâle(s)', 'Femelle(s)'], 'demi' => true],
@@ -63,7 +65,7 @@ function modele_chat(): array
                 ['k' => 'antipuces', 'l' => 'Traitement anti-puces à jour', 't' => 'choix', 'opts' => ['Oui', 'Non'], 'demi' => true],
                 ['k' => 'vermifuge', 'l' => 'Vermifuge', 't' => 'choix', 'opts' => ['Oui', 'Non'], 'demi' => true],
                 ['k' => 'caractere', 'l' => 'Caractère(s), comportement(s)', 't' => 'long'],
-                ['k' => 'litiere', 'l' => 'Litières nettoyées', 't' => 'choix', 'opts' => ['Tous les jours', 'Tous les X jours (chat d\'extérieur)'], 'demi' => true],
+                ['k' => 'litiere', 'l' => 'Litières nettoyées (si besoin)', 't' => 'choix', 'opts' => ['Tous les jours', 'Tous les X jours (chat d\'extérieur)'], 'demi' => true],
                 ['k' => 'litiere_jours', 'l' => 'Si tous les X jours : X =', 't' => 'nombre', 'demi' => true],
             ]],
             ['id' => 'visite', 'titre' => 'La visite à domicile', 'champs' => [
@@ -126,6 +128,14 @@ function modele_chat(): array
             ]],
         ],
     ];
+}
+
+/** Titre du contrat selon l'animal choisi : « ... de garde Chat » ou « ... de garde Chien ». */
+function titre_contrat(array $v): string
+{
+    $e = $v['espece'] ?? '';
+    if ($e === 'Autre') $e = trim((string)($v['espece_autre'] ?? '')) !== '' ? mb_convert_case(trim($v['espece_autre']), MB_CASE_TITLE) : 'Animal';
+    return modele_chat()['titre'] . ' ' . ($e !== '' ? $e : 'Animal');
 }
 
 /** Tous les champs du modèle, indexés par clé, avec l'info « réservé à Pattoune ». */

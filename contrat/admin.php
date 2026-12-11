@@ -199,7 +199,7 @@ if ($page === 'parametres') {
     if ($P['signature_gardienne'] === '' || $P['gardienne']['nom'] === '') {
         echo '<div class="carte"><p class="alerte">Avant le premier contrat, complétez les informations et la signature de la gardienne dans <a href="admin.php?p=parametres">Paramètres</a>.</p></div>';
     } else {
-        echo '<div class="carte"><h1>' . ($c ? 'Modifier le contrat ' . h($c['id']) : 'Nouveau contrat de garde (chat)') . '</h1>';
+        echo '<div class="carte"><h1>' . ($c ? 'Modifier le contrat ' . h($c['id']) : 'Nouveau contrat de garde') . '</h1>';
         echo '<p class="discret">Remplissez tout le contrat : le client n\'aura plus qu\'à le relire et le signer. Les champs marqués * sont obligatoires.</p>';
         echo '<form method="post"><input type="hidden" name="csrf" value="' . jeton_csrf() . '"><input type="hidden" name="action" value="enregistrer"><input type="hidden" name="id" value="' . h($c['id'] ?? '') . '">';
         echo contrat_html([], $c['valeurs_admin'] ?? [], $c['gardienne'] ?? $P['gardienne'], 'admin');
@@ -220,7 +220,7 @@ if ($page === 'parametres') {
     }
     if ($st === 'en_attente') {
         $lien = lien_signature($c);
-        $texte = "Bonjour,\n\nVoici le contrat de garde de " . ($v['nom_animal'] ?: 'votre chat') . " à vérifier, compléter et signer en ligne :\n$lien\n\nÀ bientôt,\nAlicia, Pattoune chez soi";
+        $texte = "Bonjour,\n\nVoici le contrat de garde de " . ($v['nom_animal'] ?: 'votre animal') . " à vérifier, compléter et signer en ligne :\n$lien\n\nÀ bientôt,\nAlicia, Pattoune chez soi";
         echo '<h3>Lien à envoyer au client</h3><div class="lien-box"><input readonly value="' . h($lien) . '" id="lien"><button type="button" class="btn" data-copier="#lien">Copier</button></div>';
         echo '<p class="actions"><a class="btn secondaire" href="mailto:' . h(rawurlencode($v['email'] ?? '')) . '?subject=' . rawurlencode('Votre contrat de garde Pattoune chez soi') . '&body=' . rawurlencode($texte) . '">Envoyer par e-mail</a>';
         echo '<a class="btn secondaire" href="sms:' . h(preg_replace('/[^0-9+]/', '', $v['portable'] ?? '')) . '?&body=' . rawurlencode($texte) . '">Envoyer par SMS</a>';
