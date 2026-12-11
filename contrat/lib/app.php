@@ -14,6 +14,8 @@ header('Cache-Control: no-store');
 
 const APP_VERSION = '1.0';
 const SIRET = '920 022 464 00019';
+// Empreinte de la clé d'installation (demandée une seule fois, au tout premier accès à l'espace)
+const CLE_INSTALLATION = '08f9574aa723650e23b398989f175554e600708d877b79483be100f8a4e103f9';
 
 require_once __DIR__ . '/modele_chat.php';
 

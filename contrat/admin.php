@@ -23,7 +23,9 @@ if ($P['mot_de_passe'] === '') {
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         verifier_csrf();
         $a = (string)($_POST['mdp'] ?? '');
-        if (mb_strlen($a) < 10) $err = 'Choisissez au moins 10 caractères.';
+        $cle = strtoupper(trim((string)($_POST['cle'] ?? '')));
+        if (!hash_equals(CLE_INSTALLATION, hash('sha256', $cle))) { usleep(800000); $err = 'Clé d\'installation incorrecte.'; }
+        elseif (mb_strlen($a) < 10) $err = 'Choisissez au moins 10 caractères.';
         elseif ($a !== ($_POST['mdp2'] ?? '')) $err = 'Les deux mots de passe sont différents.';
         else {
             $P['mot_de_passe'] = password_hash($a, PASSWORD_DEFAULT);
@@ -38,6 +40,7 @@ if ($P['mot_de_passe'] === '') {
     echo '<div class="carte etroite"><h1>Espace contrats</h1><p>Première visite : choisissez le mot de passe de l\'espace Pattoune.</p>';
     if ($err) echo '<p class="alerte">' . h($err) . '</p>';
     echo '<form method="post"><input type="hidden" name="csrf" value="' . jeton_csrf() . '">'
+        . '<label class="lib" for="cle">Clé d\'installation</label><input id="cle" name="cle" autocomplete="off" required>'
         . '<label class="lib" for="mdp">Mot de passe</label><input id="mdp" type="password" name="mdp" autocomplete="new-password" required minlength="10">'
         . '<label class="lib" for="mdp2">Confirmer</label><input id="mdp2" type="password" name="mdp2" autocomplete="new-password" required minlength="10">'
         . '<button class="btn">Enregistrer</button></form></div>';
