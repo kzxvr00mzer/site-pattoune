@@ -28,7 +28,7 @@ function modele_chat(): array
                 ['k' => 'ville', 'l' => 'Ville', 't' => 'texte', 'demi' => true, 'req' => true],
                 ['k' => 'telephone', 'l' => 'Téléphone', 't' => 'tel', 'demi' => true],
                 ['k' => 'portable', 'l' => 'Portable', 't' => 'tel', 'demi' => true, 'req' => true],
-                ['k' => 'email', 'l' => 'E-mail', 't' => 'email', 'req' => true],
+                ['k' => 'email', 'l' => 'E-mail', 't' => 'email', 'req' => true, 'aide' => 'Le client y reçoit son code de signature puis le contrat signé.'],
             ]],
             ['id' => 'gardienne', 'titre' => 'Personne en charge de la garde', 'gardienne' => true, 'champs' => []],
             ['id' => 'accord', 'titre' => '', 'textes' => [
