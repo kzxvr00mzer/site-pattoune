@@ -68,11 +68,17 @@ function parametres(): array
     $p = lire_json(data_dir() . '/parametres.json', []);
     $hote = preg_replace('/^www\./', '', strtolower($_SERVER['HTTP_HOST'] ?? 'pattoune-chez-soi.fr'));
     $hote = preg_replace('/:\d+$/', '', $hote);
+    // Valeurs par défaut (demandées par Kevin) : utilisées tant que le champ n'est pas rempli dans Paramètres
+    $gardienne = ['nom' => 'Lafaye', 'prenom' => 'Alicia', 'adresse' => '', 'cp' => '64000', 'ville' => 'Pau', 'portable' => '06 26 32 31 67', 'email' => 'pattounechezsoi@gmail.com'];
+    foreach ($gardienne as $k => $def) {
+        if (trim((string)($p['gardienne'][$k] ?? '')) !== '') $gardienne[$k] = $p['gardienne'][$k];
+    }
+    $p['gardienne'] = $gardienne;
+    if (empty($p['signature_gardienne'])) $p['signature_gardienne'] = base64_encode((string)@file_get_contents(__DIR__ . '/signature-alicia.png'));
+    if (($p['expediteur'] ?? '') === 'contrat@' . $hote) unset($p['expediteur']);
     return $p + [
         'mot_de_passe' => '',
-        'gardienne' => ['nom' => '', 'prenom' => '', 'adresse' => '', 'cp' => '', 'ville' => '', 'portable' => '', 'email' => ''],
-        'signature_gardienne' => '',          // PNG en base64
-        'expediteur' => 'contrat@' . $hote,
+        'expediteur' => 'pattounechezsoi@gmail.com',
         'code_email' => true,                 // vérifier l'e-mail du client par un code
         'horodatage' => true,                 // jeton d'horodatage RFC 3161 externe
         'horodatage_url' => 'https://freetsa.org/tsr',

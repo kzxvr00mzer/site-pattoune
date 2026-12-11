@@ -182,7 +182,7 @@ if ($page === 'parametres') {
     echo '</div><h3>Signature de la gardienne</h3>';
     if ($P['signature_gardienne']) {
         echo '<p>Signature actuelle :</p><img class="sig-apercu" alt="Signature enregistrée" src="data:image/png;base64,' . h($P['signature_gardienne']) . '">';
-        echo '<label class="opt"><input type="checkbox" name="effacer_signature" value="1"> Effacer cette signature</label><p class="discret">Pour la remplacer, tracez-en une nouvelle ci-dessous.</p>';
+        echo '<label class="opt"><input type="checkbox" name="effacer_signature" value="1"> Revenir à la signature par défaut (nom d\'Alicia en écriture manuscrite)</label><p class="discret">Pour la remplacer, tracez-en une nouvelle ci-dessous.</p>';
     } else {
         echo '<p class="discret">Tracez la signature d\'Alicia (au doigt sur téléphone ou à la souris). Elle sera apposée sur chaque contrat envoyé.</p>';
     }
@@ -200,11 +200,11 @@ if ($page === 'parametres') {
         echo '<div class="carte"><p class="alerte">Avant le premier contrat, complétez les informations et la signature de la gardienne dans <a href="admin.php?p=parametres">Paramètres</a>.</p></div>';
     } else {
         echo '<div class="carte"><h1>' . ($c ? 'Modifier le contrat ' . h($c['id']) : 'Nouveau contrat de garde (chat)') . '</h1>';
-        echo '<p class="discret">Remplissez ce que vous savez déjà. Les champs laissés vides pourront être complétés par le client avant de signer, sauf le tarif et la période, que seule Pattoune peut remplir.</p>';
+        echo '<p class="discret">Remplissez tout le contrat : le client n\'aura plus qu\'à le relire et le signer. Les champs marqués * sont obligatoires.</p>';
         echo '<form method="post"><input type="hidden" name="csrf" value="' . jeton_csrf() . '"><input type="hidden" name="action" value="enregistrer"><input type="hidden" name="id" value="' . h($c['id'] ?? '') . '">';
         echo contrat_html([], $c['valeurs_admin'] ?? [], $c['gardienne'] ?? $P['gardienne'], 'admin');
         echo '<div class="grille"><div class="champ demi"><label class="lib" for="val">Validité du lien (jours)</label><input id="val" type="number" name="validite" min="1" max="90" value="30"></div></div>';
-        echo '<p class="discret">En créant le contrat, la signature d\'Alicia y est apposée.</p><button class="btn">' . ($c ? 'Enregistrer les modifications' : 'Créer le contrat et obtenir le lien') . '</button></form></div>';
+        echo '<p class="discret">En créant le contrat, la signature d\'Alicia y est apposée automatiquement.</p><button class="btn">' . ($c ? 'Enregistrer les modifications' : 'Créer le contrat et obtenir le lien') . '</button></form></div>';
     }
 
 } elseif ($page === 'voir') {
@@ -214,6 +214,10 @@ if ($page === 'parametres') {
     $v = valeurs_finales($c);
     echo '<div class="carte"><p><a href="admin.php">&larr; Tous les contrats</a></p><h1>Contrat ' . h($c['id']) . ' · ' . h(nom_client($c)) . '</h1>';
     echo '<p><span class="statut s-' . $st . '">' . h(LIBELLES_STATUT[$st]) . '</span> Créé le ' . date_fr($c['cree_le']) . ($st === 'en_attente' ? ' · lien valable jusqu\'au ' . date_fr($c['expire_le'], false) : '') . '</p>';
+    $manquants = champs_manquants($v);
+    if ($st === 'en_attente' && $manquants) {
+        echo '<p class="alerte">Le client ne pourra pas signer tant que ces champs sont vides : ' . h(implode(', ', $manquants)) . '. <a href="admin.php?p=modifier&id=' . h($c['id']) . '">Compléter</a></p>';
+    }
     if ($st === 'en_attente') {
         $lien = lien_signature($c);
         $texte = "Bonjour,\n\nVoici le contrat de garde de " . ($v['nom_animal'] ?: 'votre chat') . " à vérifier, compléter et signer en ligne :\n$lien\n\nÀ bientôt,\nAlicia, Pattoune chez soi";

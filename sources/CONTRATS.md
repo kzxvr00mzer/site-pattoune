@@ -3,9 +3,9 @@
 Adresse : `https://pattoune-chez-soi.fr/contrat/` (page non indexée, protégée par mot de passe).
 
 ## Utilisation
-1. **Première visite** : choisir le mot de passe, puis dans *Paramètres* saisir les informations d'Alicia et tracer sa signature (elle est apposée sur chaque contrat créé).
-2. **Nouveau contrat** : remplir ce qu'on sait. Les champs vides pourront être complétés par le client ; le tarif, la période et « Fait à » ne sont modifiables que par Pattoune.
-3. **Envoyer le lien** (Copier, e-mail ou SMS). Le client vérifie, complète, reçoit un code par e-mail, coche « Lu et approuvé » et signe au doigt.
+1. **Première visite** : clé d'installation + mot de passe. *Paramètres* est pré-rempli (infos d'Alicia, signature manuscrite générée depuis son nom `contrat/lib/signature-alicia.png`, remplaçable par un tracé).
+2. **Nouveau contrat** : Pattoune remplit tout le contrat (champs * obligatoires). Le client ne modifie rien : il relit et signe.
+3. **Envoyer le lien** (Copier, e-mail ou SMS). Le client relit, reçoit un code par e-mail, coche « Lu et approuvé » et signe au doigt.
 4. Le PDF signé est envoyé par e-mail au client et à la gardienne, et reste téléchargeable dans l'espace.
 
 ## Preuve de signature

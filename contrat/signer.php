@@ -20,16 +20,6 @@ function json_rep(array $d, int $code = 200): void
     exit;
 }
 
-/** Champs que le client a le droit de remplir : vides côté Pattoune et hors sections réservées. */
-function cles_client(array $c): array
-{
-    $out = [];
-    foreach (champs_modele() as $k => $f) {
-        if (!$f['admin_seul'] && !est_rempli($c['valeurs_admin'][$k] ?? null)) $out[] = $k;
-    }
-    return $out;
-}
-
 $erreurs = [];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -42,9 +32,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     /* Envoi du code à usage unique par e-mail */
     if ($action === 'code') {
-        $email = trim((string)($_POST['email'] ?? ''));
-        if (est_rempli($c['valeurs_admin']['email'] ?? '')) $email = $c['valeurs_admin']['email'];
-        if (!filter_var($email, FILTER_VALIDATE_EMAIL)) json_rep(['ok' => false, 'message' => 'Indiquez une adresse e-mail valide dans la partie « Propriétaire ».'], 400);
+        $email = trim((string)($c['valeurs_admin']['email'] ?? ''));
+        if (!filter_var($email, FILTER_VALIDATE_EMAIL)) json_rep(['ok' => false, 'message' => 'L\'adresse e-mail du contrat n\'est pas valide : contactez Pattoune chez soi.'], 400);
         $o = $c['code'] ?? [];
         if (($o['envois'] ?? 0) >= 6) json_rep(['ok' => false, 'message' => 'Trop de codes envoyés. Contactez Pattoune chez soi.'], 429);
         if (time() - ($o['envoye_le'] ?? 0) < 45) json_rep(['ok' => false, 'message' => 'Un code vient d\'être envoyé. Patientez une minute avant d\'en redemander un.'], 429);
@@ -68,12 +57,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     /* Signature */
     if ($action === 'signer') {
-        $c['valeurs_client'] = lire_valeurs($_POST, cles_client($c));
         $v = valeurs_finales($c);
-        foreach (champs_modele() as $k => $f) {
-            if (!empty($f['req']) && !est_rempli($v[$k] ?? null)) $erreurs[] = 'Le champ « ' . $f['l'] . ' » est obligatoire.';
-        }
-        if (est_rempli($v['email'] ?? '') && !filter_var($v['email'], FILTER_VALIDATE_EMAIL)) $erreurs[] = 'L\'adresse e-mail n\'est pas valide.';
+        if (champs_manquants($v)) $erreurs[] = 'Le contrat est incomplet : contactez Pattoune chez soi.';
         $nom = mb_substr(trim((string)($_POST['nom_signataire'] ?? '')), 0, 120);
         if ($nom === '') $erreurs[] = 'Écrivez votre nom et prénom au-dessus de la signature.';
         if (empty($_POST['accord'])) $erreurs[] = 'Cochez la case « Lu et approuvé ».';
@@ -183,7 +168,13 @@ if ($st !== 'en_attente') {
 $affiche = $v;
 if ($_SERVER['REQUEST_METHOD'] === 'POST') $affiche = valeurs_finales($c);
 echo '<div class="carte"><h1>' . h($m['titre']) . '</h1>';
-echo '<p class="info">Bonjour ! Vérifiez les informations ci-dessous, complétez les champs encore vides (les champs marqués * sont obligatoires), puis signez en bas de page. <a href="telecharger.php?t=' . h($jeton) . '&projet=1">Voir le contrat en PDF</a></p>';
+$manquants = champs_manquants($v);
+if ($manquants) {
+    echo '<div class="alerte">Ce contrat n\'est pas encore complet. Pattoune chez soi va le compléter : contactez Alicia si besoin.</div></div>';
+    pied_page();
+    exit;
+}
+echo '<p class="info">Bonjour ! Lisez attentivement le contrat ci-dessous, puis signez en bas de page. <a href="telecharger.php?t=' . h($jeton) . '&projet=1">Voir le contrat en PDF</a></p>';
 if ($erreurs) {
     echo '<div class="alerte" role="alert"><strong>Il reste quelques points :</strong><ul>';
     foreach (array_unique($erreurs) as $e) echo '<li>' . h($e) . '</li>';

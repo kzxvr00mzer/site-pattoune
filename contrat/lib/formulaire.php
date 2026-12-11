@@ -24,14 +24,14 @@ function champ_html(array $f, $val, bool $modifiable): string
         foreach ($f['opts'] as $i => $o) {
             $type = $f['t'] === 'choix' ? 'radio' : 'checkbox';
             $n = $f['t'] === 'choix' ? $nom : $nom . '[]';
-            $html .= '<label class="opt"><input type="' . $type . '" name="' . h($n) . '" value="' . h($o) . '"' . (in_array($o, $coches, true) ? ' checked' : '') . '> ' . h($o) . '</label>';
+            $html .= '<label class="opt"><input type="' . $type . '"' . (!empty($f['req']) && $f['t'] === 'choix' && $i === 0 ? ' required' : '') . ' data-t="' . $type . '" name="' . h($n) . '" value="' . h($o) . '"' . (in_array($o, $coches, true) ? ' checked' : '') . '> ' . h($o) . '</label>';
         }
         if ($f['t'] === 'choix') $html .= '<button type="button" class="lien-mini" data-effacer="' . h($nom) . '">effacer</button>';
         $html .= '</div>' . $aide . '</fieldset></div>';
         return $html;
     }
     $html .= '<label class="lib" for="' . $id . '">' . h($f['l']) . $req . '</label>';
-    $r = !empty($f['req']) ? ' data-req="1"' : '';
+    $r = !empty($f['req']) ? ' required' : '';
     if ($f['t'] === 'long') {
         $html .= '<textarea id="' . $id . '" name="' . h($nom) . '" rows="3" maxlength="2000"' . $r . '>' . h($val) . '</textarea>';
     } else {
@@ -91,7 +91,6 @@ function contrat_html(array $valeurs_admin, array $valeurs_affichees, array $gar
                 $k = $f['k'];
                 $val = $valeurs_affichees[$k] ?? ($mode === 'admin' ? ($f['defaut'] ?? '') : '');
                 if ($mode === 'admin') $modif = true;
-                elseif ($mode === 'client') $modif = empty($s['admin']) && !est_rempli($valeurs_admin[$k] ?? null);
                 else $modif = false;
                 $html .= champ_html($f, $val, $modif && $f['t'] !== 'fixe');
             }
@@ -100,4 +99,14 @@ function contrat_html(array $valeurs_admin, array $valeurs_affichees, array $gar
         $html .= '</section>';
     }
     return $html;
+}
+
+/** Champs obligatoires que Pattoune n'a pas remplis (le client ne peut pas signer tant qu'il en manque). */
+function champs_manquants(array $valeurs): array
+{
+    $out = [];
+    foreach (champs_modele() as $k => $f) {
+        if (!empty($f['req']) && !est_rempli($valeurs[$k] ?? null)) $out[] = $f['l'];
+    }
+    return $out;
 }
