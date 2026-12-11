@@ -49,7 +49,7 @@ function gardienne_html(array $g): string
 {
     $l = [
         'Nom' => trim(($g['prenom'] ?? '') . ' ' . ($g['nom'] ?? '')),
-        'Adresse' => trim(($g['adresse'] ?? '') . ', ' . ($g['cp'] ?? '') . ' ' . ($g['ville'] ?? ''), ', '),
+        'Ville' => trim(($g['cp'] ?? '') . ' ' . ($g['ville'] ?? '')),
         'Portable' => $g['portable'] ?? '',
         'E-mail' => $g['email'] ?? '',
     ];
@@ -78,8 +78,11 @@ function conditions_html(array $blocs): string
 function contrat_html(array $valeurs_admin, array $valeurs_affichees, array $gardienne, string $mode): string
 {
     $m = modele_chat();
-    $html = '<p class="intro">' . h($m['intro']) . '</p>';
+    $fiche = $mode === 'fiche';
+    if ($fiche) $mode = 'admin';
+    $html = $fiche ? '' : '<p class="intro">' . h($m['intro']) . '</p>';
     foreach ($m['sections'] as $s) {
+        if ($fiche && (!empty($s['admin']) || !empty($s['gardienne']) || !empty($s['conditions']) || empty($s['champs']) || $s['id'] === 'accord')) continue;
         $html .= '<section class="bloc" id="s-' . h($s['id']) . '">';
         if ($s['titre']) $html .= '<h3>' . h($s['titre']) . '</h3>';
         foreach ($s['textes'] ?? [] as $t) $html .= '<p>' . h($t) . '</p>';

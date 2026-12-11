@@ -69,7 +69,7 @@ function parametres(): array
     $hote = preg_replace('/^www\./', '', strtolower($_SERVER['HTTP_HOST'] ?? 'pattoune-chez-soi.fr'));
     $hote = preg_replace('/:\d+$/', '', $hote);
     // Valeurs par défaut (demandées par Kevin) : utilisées tant que le champ n'est pas rempli dans Paramètres
-    $gardienne = ['nom' => 'Lafaye', 'prenom' => 'Alicia', 'adresse' => '', 'cp' => '64000', 'ville' => 'Pau', 'portable' => '06 26 32 31 67', 'email' => 'pattounechezsoi@gmail.com'];
+    $gardienne = ['nom' => 'Lafaye', 'prenom' => 'Alicia', 'cp' => '64000', 'ville' => 'Pau', 'portable' => '06 26 32 31 67', 'email' => 'pattounechezsoi@gmail.com'];
     foreach ($gardienne as $k => $def) {
         if (trim((string)($p['gardienne'][$k] ?? '')) !== '') $gardienne[$k] = $p['gardienne'][$k];
     }
@@ -306,7 +306,7 @@ function entete_page(string $titre, bool $admin = false): void
     echo '<link rel="icon" href="/assets/img/favicon.png"><link rel="stylesheet" href="/contrat/contrat.css?v=' . APP_VERSION . '"></head><body>';
     echo '<header class="top"><div class="wrap"><a class="marque" href="/"><img src="/assets/img/logo-pattoune.png" alt="" width="34" height="44"><span>Pattoune <em>chez soi</em></span></a>';
     if ($admin && est_admin()) {
-        echo '<nav><a href="admin.php">Contrats</a><a href="admin.php?p=nouveau">Nouveau contrat</a><a href="admin.php?p=parametres">Paramètres</a><a href="admin.php?p=sortir">Déconnexion</a></nav>';
+        echo '<nav><a href="admin.php">Contrats</a><a href="admin.php?p=nouveau">Nouveau contrat</a><a href="admin.php?p=clients">Clients</a><a href="admin.php?p=parametres">Paramètres</a><a href="admin.php?p=sortir">Déconnexion</a></nav>';
     }
     echo '</div></header><main class="wrap">';
 }
@@ -363,4 +363,63 @@ function envoyer_mail(string $a, string $sujet, string $texte, array $pieces = [
     $ok = @mail($a, mb_encode_mimeheader($sujet, 'UTF-8'), $corps, $entetes, '-f' . $exp);
     if (!$ok) error_log("Pattoune contrat : mail() a échoué vers $a");
     return $ok;
+}
+
+/* ---------- Fiches clients (mémoire pour pré-remplir les contrats) ---------- */
+// Supprimer ou modifier une fiche ne touche jamais aux contrats déjà créés ni aux PDF signés.
+
+/** Clés des champs mémorisés dans une fiche client : tout sauf le tarif, la période et « Fait à ». */
+function cles_fiche(): array
+{
+    $out = [];
+    foreach (modele_chat()['sections'] as $s) {
+        if (!empty($s['admin'])) continue;
+        foreach ($s['champs'] ?? [] as $f) if ($f['t'] !== 'fixe') $out[] = $f['k'];
+    }
+    return $out;
+}
+
+function clients(): array
+{
+    $f = data_dir() . '/clients.json';
+    $l = lire_json($f);
+    if ($l !== null) return $l;
+    // Première utilisation : fiches créées à partir des contrats existants (le plus récent l'emporte)
+    $l = [];
+    foreach (array_reverse(tous_les_contrats()) as $c) memoriser_client($l, valeurs_finales($c), null);
+    ecrire_json($f, $l);
+    return $l;
+}
+
+function enregistrer_clients(array $l): void
+{
+    ecrire_json(data_dir() . '/clients.json', $l);
+}
+
+/** Crée ou met à jour la fiche (par id, sinon par e-mail, sinon par nom + prénom). Renvoie l'id. */
+function memoriser_client(array &$l, array $valeurs, ?string $id): string
+{
+    $fiche = array_intersect_key($valeurs, array_flip(cles_fiche()));
+    $email = mb_strtolower(trim($fiche['email'] ?? ''));
+    $nom = mb_strtolower(trim(($fiche['prenom'] ?? '') . ' ' . ($fiche['nom'] ?? '')));
+    if ($email === '' && $nom === '') return '';
+    if ($id === null || !isset($l[$id])) {
+        $id = null;
+        foreach ($l as $k => $c) {
+            $ce = mb_strtolower(trim($c['valeurs']['email'] ?? ''));
+            $cn = mb_strtolower(trim(($c['valeurs']['prenom'] ?? '') . ' ' . ($c['valeurs']['nom'] ?? '')));
+            if (($email !== '' && $ce === $email) || ($email === '' && $nom !== '' && $cn === $nom)) { $id = $k; break; }
+        }
+    }
+    if ($id === null) { $id = bin2hex(random_bytes(5)); $l[$id] = ['cree_le' => time()]; }
+    $l[$id]['valeurs'] = $fiche;
+    $l[$id]['maj_le'] = time();
+    return $id;
+}
+
+function libelle_client(array $c): string
+{
+    $v = $c['valeurs'];
+    $n = trim(($v['prenom'] ?? '') . ' ' . ($v['nom'] ?? '')) ?: ($v['email'] ?? '?');
+    return $n . (est_rempli($v['nom_animal'] ?? '') ? ' · ' . $v['nom_animal'] : '');
 }

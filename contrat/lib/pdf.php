@@ -186,7 +186,6 @@ function generer_pdf(array $c, array $v, ?array $signature): string
             $pdf->Champs([
                 ['k' => 'nom', 'l' => 'Nom', 't' => 'texte', 'demi' => true],
                 ['k' => 'prenom', 'l' => 'Prénom', 't' => 'texte', 'demi' => true],
-                ['k' => 'adresse', 'l' => 'Adresse', 't' => 'texte'],
                 ['k' => 'cp', 'l' => 'Code postal', 't' => 'texte', 'demi' => true],
                 ['k' => 'ville', 'l' => 'Ville', 't' => 'texte', 'demi' => true],
                 ['k' => 'portable', 'l' => 'Portable', 't' => 'texte', 'demi' => true],

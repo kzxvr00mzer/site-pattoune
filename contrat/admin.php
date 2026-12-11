@@ -92,7 +92,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if ($action === 'parametres') {
         $P['gardienne'] = [];
-        foreach (['nom', 'prenom', 'adresse', 'cp', 'ville', 'portable', 'email'] as $k) $P['gardienne'][$k] = mb_substr(trim((string)($_POST['g'][$k] ?? '')), 0, 200);
+        foreach (['nom', 'prenom', 'cp', 'ville', 'portable', 'email'] as $k) $P['gardienne'][$k] = mb_substr(trim((string)($_POST['g'][$k] ?? '')), 0, 200);
         $exp = trim((string)($_POST['expediteur'] ?? ''));
         if (filter_var($exp, FILTER_VALIDATE_EMAIL)) $P['expediteur'] = $exp;
         $P['code_email'] = !empty($_POST['code_email']);
@@ -145,8 +145,28 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $c['expire_le'] = max($c['expire_le'], time() + $jours * 86400);
             evenement($c, 'Contrat modifié par Pattoune', '', true);
         }
+        $l = clients();
+        $cid = memoriser_client($l, $valeurs, ((string)($_POST['client_id'] ?? '')) ?: ($c['client_id'] ?? null));
+        if ($cid !== '') { enregistrer_clients($l); $c['client_id'] = $cid; }
         enregistrer_contrat($c);
-        aller('admin.php?p=voir&id=' . $c['id'], 'Contrat enregistré. Envoyez le lien au client.');
+        aller('admin.php?p=voir&id=' . $c['id'], 'Contrat enregistré (fiche client mise à jour). Envoyez le lien au client.');
+    }
+
+    if ($action === 'enregistrer_client') {
+        $l = clients();
+        $cid = (string)($_POST['client_id'] ?? '');
+        $valeurs = lire_valeurs($_POST, cles_fiche());
+        if ($cid !== '' && isset($l[$cid])) { $l[$cid]['valeurs'] = $valeurs; $l[$cid]['maj_le'] = time(); }
+        else $cid = memoriser_client($l, $valeurs, null);
+        if ($cid === '') aller('admin.php?p=client', 'Indiquez au moins le nom ou l\'e-mail du client.');
+        enregistrer_clients($l);
+        aller('admin.php?p=clients', 'Fiche client enregistrée.');
+    }
+    if ($action === 'supprimer_client') {
+        $l = clients();
+        unset($l[(string)($_POST['client_id'] ?? '')]);
+        enregistrer_clients($l);
+        aller('admin.php?p=clients', 'Fiche client supprimée. Ses contrats sont conservés.');
     }
 
     $c = charger_contrat((string)($_POST['id'] ?? ''));
@@ -175,9 +195,9 @@ if ($page === 'parametres') {
     $g = $P['gardienne'];
     echo '<div class="carte"><h1>Paramètres</h1><form method="post" data-signature-form><input type="hidden" name="csrf" value="' . jeton_csrf() . '"><input type="hidden" name="action" value="parametres">';
     echo '<h3>Personne en charge de la garde</h3><p class="discret">Ces informations sont recopiées dans chaque nouveau contrat.</p><div class="grille">';
-    $libs = ['nom' => 'Nom', 'prenom' => 'Prénom', 'adresse' => 'Adresse', 'cp' => 'Code postal', 'ville' => 'Ville', 'portable' => 'Portable', 'email' => 'E-mail'];
+    $libs = ['nom' => 'Nom', 'prenom' => 'Prénom', 'cp' => 'Code postal', 'ville' => 'Ville', 'portable' => 'Portable', 'email' => 'E-mail'];
     foreach ($libs as $k => $l) {
-        echo '<div class="champ' . ($k === 'adresse' ? '' : ' demi') . '"><label class="lib" for="g_' . $k . '">' . h($l) . '</label><input id="g_' . $k . '" name="g[' . $k . ']" value="' . h($g[$k] ?? '') . '"></div>';
+        echo '<div class="champ' . ' demi' . '"><label class="lib" for="g_' . $k . '">' . h($l) . '</label><input id="g_' . $k . '" name="g[' . $k . ']" value="' . h($g[$k] ?? '') . '"></div>';
     }
     echo '</div><h3>Signature de la gardienne</h3>';
     if ($P['signature_gardienne']) {
@@ -203,32 +223,61 @@ if ($page === 'parametres') {
         echo '<p class="discret">Remplissez tout le contrat : le client n\'aura plus qu\'à le relire et le signer. Les champs marqués * sont obligatoires.</p>';
         $base = $c['valeurs_admin'] ?? [];
         if (!$c) {
-            // Clients déjà connus : on reprend les infos du dernier contrat de chacun (sauf tarif et période)
-            $clients = [];
-            foreach (tous_les_contrats() as $x) {
-                $vx = valeurs_finales($x);
-                $cle = mb_strtolower(trim($vx['email'] ?? '')) ?: mb_strtolower(nom_client($x));
-                if ($cle !== '' && !isset($clients[$cle])) $clients[$cle] = [$x['id'], nom_client($x) . (est_rempli($vx['nom_animal'] ?? '') ? ' · ' . $vx['nom_animal'] : '')];
-            }
+            // Clients déjà connus (fiches) : on reprend leurs infos, sauf le tarif et la période
+            $clients = clients();
+            $client_id = '';
             $source = isset($_GET['depuis']) ? charger_contrat((string)$_GET['depuis']) : null;
-            if ($source) {
-                $tarif = [];
-                foreach (modele_chat()['sections'] as $sec) if ($sec['id'] === 'tarif') foreach ($sec['champs'] as $f) $tarif[] = $f['k'];
-                $base = array_diff_key(valeurs_finales($source), array_flip($tarif));
-                echo '<p class="info">Informations reprises du contrat ' . h($source['id']) . ' (' . h(nom_client($source)) . '). Vérifiez-les, puis remplissez le tarif et la période.</p>';
+            if ($source) $_GET['client'] = $source['client_id'] ?? '';
+            if (isset($_GET['client'], $clients[$_GET['client']])) {
+                $client_id = (string)$_GET['client'];
+                $base = $clients[$client_id]['valeurs'];
+                echo '<p class="info">Informations reprises de la fiche de ' . h(libelle_client($clients[$client_id])) . '. Vérifiez-les, puis remplissez le tarif et la période.</p>';
+            } elseif ($source) {
+                $base = array_intersect_key(valeurs_finales($source), array_flip(cles_fiche()));
+                echo '<p class="info">Informations reprises du contrat ' . h($source['id']) . '. Vérifiez-les, puis remplissez le tarif et la période.</p>';
             }
             if ($clients) {
-                usort($clients, fn($a, $b) => strcasecmp($a[1], $b[1]));
-                echo '<form method="get" class="reprise"><input type="hidden" name="p" value="nouveau"><label class="lib" for="depuis">Client déjà venu ? Reprendre ses informations</label><div class="lien-box"><select id="depuis" name="depuis" onchange="this.form.submit()"><option value="">Nouveau client</option>';
-                foreach ($clients as [$cid, $lib]) echo '<option value="' . h($cid) . '"' . (($source['id'] ?? '') === $cid ? ' selected' : '') . '>' . h($lib) . '</option>';
+                uasort($clients, fn($a, $b) => strcasecmp(libelle_client($a), libelle_client($b)));
+                echo '<form method="get" class="reprise"><input type="hidden" name="p" value="nouveau"><label class="lib" for="client">Client déjà venu ? Reprendre ses informations</label><div class="lien-box"><select id="client" name="client" onchange="this.form.submit()"><option value="">Nouveau client</option>';
+                foreach ($clients as $cid => $cl) echo '<option value="' . h($cid) . '"' . ($client_id === $cid ? ' selected' : '') . '>' . h(libelle_client($cl)) . '</option>';
                 echo '</select><noscript><button class="btn secondaire">Reprendre</button></noscript></div></form>';
             }
         }
-        echo '<form method="post"><input type="hidden" name="csrf" value="' . jeton_csrf() . '"><input type="hidden" name="action" value="enregistrer"><input type="hidden" name="id" value="' . h($c['id'] ?? '') . '">';
+        echo '<form method="post"><input type="hidden" name="csrf" value="' . jeton_csrf() . '"><input type="hidden" name="action" value="enregistrer"><input type="hidden" name="id" value="' . h($c['id'] ?? '') . '"><input type="hidden" name="client_id" value="' . h($c['client_id'] ?? ($client_id ?? '')) . '">';
         echo contrat_html([], $base, $c['gardienne'] ?? $P['gardienne'], 'admin');
         echo '<div class="grille"><div class="champ demi"><label class="lib" for="val">Validité du lien (jours)</label><input id="val" type="number" name="validite" min="1" max="90" value="30"></div></div>';
         echo '<p class="discret">En créant le contrat, la signature d\'Alicia y est apposée automatiquement.</p><button class="btn">' . ($c ? 'Enregistrer les modifications' : 'Créer le contrat et obtenir le lien') . '</button></form></div>';
     }
+
+} elseif ($page === 'clients') {
+    $l = clients();
+    uasort($l, fn($a, $b) => strcasecmp(libelle_client($a), libelle_client($b)));
+    echo '<div class="carte"><div class="titre-ligne"><h1>Clients</h1><a class="btn" href="admin.php?p=client">Ajouter un client</a></div>';
+    echo '<p class="discret">Les fiches servent à pré-remplir les nouveaux contrats. Elles sont mises à jour à chaque contrat créé. Modifier ou supprimer une fiche ne change pas les contrats déjà envoyés ou signés.</p>';
+    if (!$l) echo '<p class="discret">Aucun client pour l\'instant.</p>';
+    else {
+        echo '<table class="liste"><thead><tr><th>Client</th><th>E-mail</th><th>Portable</th><th></th></tr></thead><tbody>';
+        foreach ($l as $cid => $cl) {
+            $v = $cl['valeurs'];
+            echo '<tr><td><a href="admin.php?p=client&id=' . h($cid) . '">' . h(libelle_client($cl)) . '</a></td><td>' . h($v['email'] ?? '') . '</td><td>' . h($v['portable'] ?? '') . '</td><td class="actions">'
+                . '<a class="lien-mini" href="admin.php?p=client&id=' . h($cid) . '">Modifier</a> '
+                . '<a class="lien-mini" href="admin.php?p=nouveau&client=' . h($cid) . '">Nouveau contrat</a> '
+                . '<form method="post" class="ligne" onsubmit="return confirm(\'Supprimer la fiche de ce client ? Ses contrats sont conservés.\')"><input type="hidden" name="csrf" value="' . jeton_csrf() . '"><input type="hidden" name="action" value="supprimer_client"><input type="hidden" name="client_id" value="' . h($cid) . '"><button class="lien-mini danger">Supprimer</button></form></td></tr>';
+        }
+        echo '</tbody></table>';
+    }
+    echo '</div>';
+
+} elseif ($page === 'client') {
+    $l = clients();
+    $cid = (string)($_GET['id'] ?? '');
+    $cl = $l[$cid] ?? null;
+    echo '<div class="carte"><p><a href="admin.php?p=clients">&larr; Tous les clients</a></p><h1>' . ($cl ? 'Modifier : ' . h(libelle_client($cl)) : 'Ajouter un client') . '</h1>';
+    echo '<form method="post" novalidate><input type="hidden" name="csrf" value="' . jeton_csrf() . '"><input type="hidden" name="action" value="enregistrer_client"><input type="hidden" name="client_id" value="' . h($cl ? $cid : '') . '">';
+    echo contrat_html([], $cl['valeurs'] ?? [], [], 'fiche');
+    echo '<button class="btn">Enregistrer la fiche</button></form>';
+    if ($cl) echo '<p><a class="btn secondaire" href="admin.php?p=nouveau&client=' . h($cid) . '">Nouveau contrat pour ce client</a></p>';
+    echo '</div>';
 
 } elseif ($page === 'voir') {
     $c = charger_contrat((string)($_GET['id'] ?? ''));
