@@ -121,7 +121,6 @@ function modele_chat(): array
             ]],
             ['id' => 'observations', 'titre' => 'Observations éventuelles', 'champs' => [
                 ['k' => 'observations', 'l' => 'Observations', 't' => 'long'],
-                ['k' => 'trouve', 'l' => 'Comment m\'avez-vous trouvée ? (Google, bouche à oreille, carte de visite, etc.)', 't' => 'texte'],
             ]],
             ['id' => 'fait', 'titre' => '', 'admin' => true, 'champs' => [
                 ['k' => 'fait_a', 'l' => 'Fait à', 't' => 'texte', 'defaut' => 'Pau'],
