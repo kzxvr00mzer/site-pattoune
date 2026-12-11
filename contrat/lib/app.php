@@ -75,10 +75,9 @@ function parametres(): array
     }
     $p['gardienne'] = $gardienne;
     if (empty($p['signature_gardienne'])) $p['signature_gardienne'] = base64_encode((string)@file_get_contents(__DIR__ . '/signature-alicia.png'));
-    if (($p['expediteur'] ?? '') === 'contrat@' . $hote) unset($p['expediteur']);
     return $p + [
         'mot_de_passe' => '',
-        'expediteur' => 'pattounechezsoi@gmail.com',
+        'expediteur' => 'contrat@' . $hote,
         'code_email' => true,                 // vérifier l'e-mail du client par un code
         'horodatage' => true,                 // jeton d'horodatage RFC 3161 externe
         'horodatage_url' => 'https://freetsa.org/tsr',
@@ -333,10 +332,20 @@ function envoyer_mail(string $a, string $sujet, string $texte, array $pieces = [
 {
     $p = parametres();
     $exp = $p['expediteur'];
-    if (!filter_var($a, FILTER_VALIDATE_EMAIL) || !filter_var($exp, FILTER_VALIDATE_EMAIL)) return false;
     $repondre = $p['gardienne']['email'] ?? '';
+    // Le serveur OVH n'a pas le droit d'envoyer « de la part de » Gmail, Hotmail, etc. : ces e-mails sont rejetés
+    // ou classés en indésirables. On envoie donc depuis une adresse du site, et les réponses vont à l'adresse choisie.
+    $domaine = preg_replace('/:\d+$/', '', preg_replace('/^www\./', '', strtolower($_SERVER['HTTP_HOST'] ?? 'pattoune-chez-soi.fr')));
+    $dom_exp = strtolower(substr(strrchr($exp, '@') ?: '', 1));
+    if ($dom_exp !== $domaine) {
+        if (filter_var($exp, FILTER_VALIDATE_EMAIL) && !filter_var($repondre, FILTER_VALIDATE_EMAIL)) $repondre = $exp;
+        $exp = 'contrat@' . $domaine;
+    }
+    if (!filter_var($a, FILTER_VALIDATE_EMAIL) || !filter_var($exp, FILTER_VALIDATE_EMAIL)) return false;
     $entetes = 'From: ' . mb_encode_mimeheader('Pattoune chez soi', 'UTF-8') . " <$exp>\r\n";
     if (filter_var($repondre, FILTER_VALIDATE_EMAIL)) $entetes .= "Reply-To: $repondre\r\n";
+    $entetes .= 'Date: ' . date('r') . "\r\n";
+    $entetes .= 'Message-ID: <' . bin2hex(random_bytes(12)) . '@' . $domaine . ">\r\n";
     $entetes .= "MIME-Version: 1.0\r\n";
     if (!$pieces) {
         $entetes .= "Content-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: 8bit";
@@ -351,5 +360,7 @@ function envoyer_mail(string $a, string $sujet, string $texte, array $pieces = [
         }
         $corps .= "--$b--";
     }
-    return @mail($a, mb_encode_mimeheader($sujet, 'UTF-8'), $corps, $entetes, '-f' . $exp);
+    $ok = @mail($a, mb_encode_mimeheader($sujet, 'UTF-8'), $corps, $entetes, '-f' . $exp);
+    if (!$ok) error_log("Pattoune contrat : mail() a échoué vers $a");
+    return $ok;
 }
